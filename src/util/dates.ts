@@ -44,3 +44,13 @@ export function monthLabel(month: string): string {
   const [y, m] = month.split('-').map(Number);
   return `${y}년 ${m}월`;
 }
+
+/** ISO 시각 -> 로컬 시간 기준 '2026.12.03 (목) 14:05' (메모 등록 시각 표시용) */
+export function dateTimeLabel(iso: string): string {
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return '';
+  return (
+    `${t.getFullYear()}.${pad(t.getMonth() + 1)}.${pad(t.getDate())} (${DOW[t.getDay()]}) ` +
+    `${pad(t.getHours())}:${pad(t.getMinutes())}`
+  );
+}

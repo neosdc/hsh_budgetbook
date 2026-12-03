@@ -94,7 +94,7 @@
         <rect x="592" y="116" width="20" height="12" rx="2" fill="none" stroke="#bfc0c0" stroke-width="0.8" stroke-opacity="0.50"/>
         <text x="602" y="125" fill="#bfc0c0" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
         <text x="712" y="140" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">가계부 화면</text>
-        <text x="712" y="154" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">ledger · budgets · recurring · categories</text>
+        <text x="712" y="154" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">ledger · notes · budgets · recurring · categories</text>
 
         <!-- Tier 2: dashboard -->
         <rect x="584" y="176" width="256" height="52" rx="6" fill="#2d3142"/>

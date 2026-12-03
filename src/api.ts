@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { DEFAULT_CATEGORIES, type Budget, type Category, type RecurringInput, type RecurringRule, type Tx, type TxInput, type TxType } from './types';
+import { DEFAULT_CATEGORIES, type Budget, type Category, type Note, type NoteInput, type RecurringInput, type RecurringRule, type Tx, type TxInput, type TxType } from './types';
 import { monthRange } from './util/dates';
 import { buildSearchFilter } from './util/search';
 
@@ -223,5 +223,40 @@ export async function insertGenerated(rows: readonly GeneratedTx[]): Promise<num
 
 export async function setGeneratedThrough(id: string, through: string): Promise<void> {
   const { error } = await supabase.from('recurring_rules').update({ generated_through: through }).eq('id', id);
+  if (error) throw error;
+}
+
+/* ---------- 메모 ---------- */
+
+/** 메모 목록으로 가져오는 최대 건수(최신순) */
+export const NOTE_LIMIT = 200;
+
+/** 최신 메모부터 NOTE_LIMIT건. 더 있으면 truncated가 true다. */
+export async function fetchNotes(): Promise<{ rows: Note[]; truncated: boolean }> {
+  const { data, error } = await supabase
+    .from('notes')
+    .select('id,body,lat,lng,created_at')
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(NOTE_LIMIT + 1);
+  if (error) throw error;
+  const rows = (data ?? []) as Note[];
+  return { rows: rows.slice(0, NOTE_LIMIT), truncated: rows.length > NOTE_LIMIT };
+}
+
+/** id가 없으면 새로 등록하고(등록 시각은 DB가 채움), 있으면 본문과 위치만 고친다. */
+export async function saveNote(id: string | null, input: NoteInput): Promise<void> {
+  if (id === null) {
+    const { error } = await supabase.from('notes').insert(input);
+    if (error) throw error;
+    return;
+  }
+  const { data, error } = await supabase.from('notes').update(input).eq('id', id).select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('not_found');
+}
+
+export async function removeNote(id: string): Promise<void> {
+  const { error } = await supabase.from('notes').delete().eq('id', id);
   if (error) throw error;
 }

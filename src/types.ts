@@ -71,3 +71,19 @@ export const DEFAULT_CATEGORIES: Record<TxType, readonly string[]> = {
   expense: ['식비', '카페·간식', '교통', '주거·통신', '쇼핑', '의료·건강', '문화·여가', '교육', '경조사', '기타'],
   income: ['급여', '부수입', '용돈', '기타'],
 };
+
+/** 텍스트 메모 한 행 (public.notes). 수입·지출 내역과는 별개다. */
+export interface Note {
+  id: string;
+  /** 메모 본문(1~2000자, 줄바꿈 포함) */
+  body: string;
+  /** 등록한 곳의 GPS 위도(WGS84). 넣지 않았으면 null이고, lng와 함께 비거나 함께 채워진다. */
+  lat: number | null;
+  /** 등록한 곳의 GPS 경도(WGS84) */
+  lng: number | null;
+  /** 등록 시각(ISO 8601, DB가 저장할 때 채움). 메모를 고쳐도 바뀌지 않는다. */
+  created_at: string;
+}
+
+/** 메모 등록/수정 입력값. 등록 시각과 user_id는 DB 기본값으로 채워진다. */
+export type NoteInput = Pick<Note, 'body' | 'lat' | 'lng'>;

@@ -6,6 +6,8 @@ import { BudgetManager } from './budgets';
 import { RecurringManager } from './recurring';
 import { CategoryManager, type CategoryChange } from './categories';
 import { MapPicker } from './mapPicker';
+import { GpsField } from './gpsField';
+import { NotesManager } from './notes';
 import type { Tx, TxInput, TxType } from './types';
 import { OVERALL, budgetStatuses, worsened, type BudgetStatus } from './util/budget';
 import { categoryOptions } from './util/categories';
@@ -13,7 +15,7 @@ import { placeOptionsHtml } from './util/places';
 import { toCsv, safeFileName } from './util/csv';
 import { dayLabel, fullDateLabel, monthLabel, monthOf, shiftMonth, todayStr } from './util/dates';
 import { digitsOnly, esc, won } from './util/format';
-import { formatLatLng, geoErrorMessage, isValidLatLng, mapUrl, roundCoord, toLatLng, type LatLng } from './util/geo';
+import { toLatLng } from './util/geo';
 import { expenseByCategory, filterByType, groupByDate, sums } from './util/summary';
 
 type Filter = 'all' | TxType;
@@ -54,10 +56,6 @@ export class Ledger {
   /** 늦게 도착한 이전 요청의 응답을 버리기 위한 순번 */
   private seq = 0;
   private saving = false;
-  /** 입력 대화상자에 들어 있는 GPS 좌표. 없으면 null */
-  private gps: LatLng | null = null;
-  /** 위치 요청마다 늘린다. 대화상자를 닫거나 다시 열면 늦게 온 응답을 버린다. */
-  private gpsToken = 0;
   private readonly mapPicker = new MapPicker();
   private exporting = false;
   private searchTimer: number | undefined;
@@ -70,8 +68,16 @@ export class Ledger {
     (count) => this.onRecurringGenerated(count),
   );
   private readonly budgets = new BudgetManager(() => this.renderBudget());
+  private readonly notes = new NotesManager(this.mapPicker);
   private readonly dlg = $<HTMLDialogElement>('dlg');
   private readonly amountInput = $<HTMLInputElement>('f-amount');
+  /** 입력 대화상자의 GPS 위치 칸 */
+  private readonly gps = new GpsField(
+    'gps',
+    this.mapPicker,
+    () => this.dlg.open,
+    (m) => this.showFormError(m),
+  );
 
   constructor() {
     this.bind();
@@ -114,6 +120,7 @@ export class Ledger {
     this.cats.reset();
     this.budgets.reset();
     this.recurring.reset();
+    this.notes.reset();
     this.s = this.initialState();
   }
 
@@ -466,8 +473,7 @@ export class Ledger {
         : `${this.s.month}-01`;
     $<HTMLInputElement>('f-memo').value = tx?.memo ?? '';
     $<HTMLSelectElement>('f-place').innerHTML = placeOptionsHtml(tx?.place ?? '', esc);
-    this.gpsToken++;
-    this.setGps(tx ? toLatLng(tx.lat, tx.lng) : null);
+    this.gps.set(tx ? toLatLng(tx.lat, tx.lng) : null);
     $('del-btn').hidden = !tx;
     this.dlg.showModal();
     this.amountInput.focus();
@@ -475,58 +481,8 @@ export class Ledger {
 
   private closeDialog(): void {
     this.resetDelete();
-    this.gpsToken++;
+    this.gps.cancel();
     if (this.dlg.open) this.dlg.close();
-  }
-
-  /** 대화상자의 GPS 좌표와 표시를 바꾼다. */
-  private setGps(p: LatLng | null): void {
-    this.gps = p;
-    const value = $('gps-value');
-    value.classList.toggle('is-empty', !p);
-    value.innerHTML = p
-      ? `<a href="${esc(mapUrl(p))}" target="_blank" rel="noopener noreferrer" title="지도에서 보기">${esc(formatLatLng(p))}</a>`
-      : '없음';
-    $('gps-clear').hidden = !p;
-    const btn = $<HTMLButtonElement>('gps-btn');
-    btn.disabled = false;
-    btn.textContent = p ? '다시 가져오기' : '현재 위치 넣기';
-  }
-
-  /** 지도 창을 열어 고른 좌표를 넣는다. 진행 중인 "현재 위치" 요청은 버린다. 취소하면 그대로 둔다. */
-  private async pickOnMap(): Promise<void> {
-    const token = ++this.gpsToken;
-    this.setGps(this.gps);
-    this.showFormError('');
-    const p = await this.mapPicker.open(this.gps);
-    if (p && token === this.gpsToken && this.dlg.open) this.setGps(p);
-  }
-
-  /** 브라우저 Geolocation으로 현재 위치를 가져와 대화상자에 넣는다. 사용자가 버튼을 누를 때만 부른다. */
-  private requestGps(): void {
-    if (!('geolocation' in navigator)) {
-      this.showFormError('이 브라우저는 위치 정보를 지원하지 않습니다.');
-      return;
-    }
-    const token = ++this.gpsToken;
-    const btn = $<HTMLButtonElement>('gps-btn');
-    btn.disabled = true;
-    btn.textContent = '가져오는 중…';
-    this.showFormError('');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (token !== this.gpsToken) return;
-        const lat = roundCoord(pos.coords.latitude);
-        const lng = roundCoord(pos.coords.longitude);
-        this.setGps(isValidLatLng(lat, lng) ? { lat, lng } : this.gps);
-      },
-      (err) => {
-        if (token !== this.gpsToken) return;
-        this.setGps(this.gps);
-        this.showFormError(geoErrorMessage(err.code));
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
-    );
   }
 
   private async onSubmit(e: SubmitEvent): Promise<void> {
@@ -553,8 +509,8 @@ export class Ledger {
       category: $<HTMLSelectElement>('f-category').value,
       memo: $<HTMLInputElement>('f-memo').value.trim(),
       place: $<HTMLSelectElement>('f-place').value,
-      lat: this.gps?.lat ?? null,
-      lng: this.gps?.lng ?? null,
+      lat: this.gps.value?.lat ?? null,
+      lng: this.gps.value?.lng ?? null,
     };
 
     this.showFormError('');
@@ -643,6 +599,7 @@ export class Ledger {
     $('cat-manage-btn').addEventListener('click', () => void this.cats.open('expense'));
     $('cat-manage-link').addEventListener('click', () => void this.cats.open(this.selectedType()));
     $('rec-btn').addEventListener('click', () => void this.recurring.open());
+    $('notes-btn').addEventListener('click', () => void this.notes.open());
     applySummaryOpen(loadSummaryOpen());
     $('sum-toggle').addEventListener('click', () => {
       const open = $('sum-toggle').getAttribute('aria-expanded') !== 'true';
@@ -673,12 +630,6 @@ export class Ledger {
 
     $('tx-form').addEventListener('submit', (e) => void this.onSubmit(e as SubmitEvent));
     $('del-btn').addEventListener('click', () => void this.onDelete());
-    $('gps-btn').addEventListener('click', () => this.requestGps());
-    $('gps-pick').addEventListener('click', () => void this.pickOnMap());
-    $('gps-clear').addEventListener('click', () => {
-      this.gpsToken++;
-      this.setGps(null);
-    });
     $('cancel-btn').addEventListener('click', () => this.closeDialog());
     $('dlg-close').addEventListener('click', () => this.closeDialog());
     this.dlg.addEventListener('click', (e) => {

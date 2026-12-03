@@ -237,10 +237,23 @@ input[type='text'], input[type='date'], select, textarea {
 /* 지도에서 위치 고르기 */
 .map-dlg { width: min(640px, calc(100vw - 32px)); }
 .map-canvas {
-  height: min(420px, calc(100vh - 260px)); min-height: 240px;
+  height: min(420px, calc(100vh - 320px)); min-height: 220px;
   border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
   background: var(--surface-2); touch-action: none;
 }
+.map-search { display: flex; gap: 8px; }
+.map-search input[type='search'] {
+  flex: 1; width: 0; min-width: 0; font: inherit; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px;
+}
+.map-results { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; max-height: 168px; overflow-y: auto; }
+.map-results li + li { border-top: 1px solid var(--line); }
+.map-results button {
+  display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; color: var(--fg);
+  background: none; border: 0; padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere;
+}
+.map-results button:hover, .map-results button:focus-visible { background: var(--surface-2); }
+.map-results .hint { margin: 0; padding: 8px 10px; font-size: 13px; color: var(--muted); }
 .map-status { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.4em; }
 .map-pin { background: none; border: 0; }
 .map-pin span {

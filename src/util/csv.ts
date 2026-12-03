@@ -1,4 +1,5 @@
 import type { Tx } from '../types';
+import { toLatLng } from './geo';
 
 const TYPE_LABEL: Record<Tx['type'], string> = { expense: '지출', income: '수입' };
 
@@ -27,9 +28,14 @@ export function toCsv(rows: readonly Tx[]): string {
           ? 1
           : 0,
   );
-  const lines = [['날짜', '구분', '분류', '금액', '메모', '위치·사람'].join(',')];
+  const lines = [['날짜', '구분', '분류', '금액', '메모', '위치·사람', '위도', '경도'].join(',')];
   for (const t of sorted) {
-    lines.push([t.occurred_on, TYPE_LABEL[t.type], t.category, t.amount, t.memo, t.place].map(csvCell).join(','));
+    const gps = toLatLng(t.lat, t.lng);
+    lines.push(
+      [t.occurred_on, TYPE_LABEL[t.type], t.category, t.amount, t.memo, t.place, gps?.lat ?? '', gps?.lng ?? '']
+        .map(csvCell)
+        .join(','),
+    );
   }
   return `﻿${lines.join('\r\n')}\r\n`;
 }

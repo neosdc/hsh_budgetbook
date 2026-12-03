@@ -12,6 +12,8 @@ function tx(partial: Partial<Tx> & Pick<Tx, 'type' | 'amount'>): Tx {
     category: '식비',
     memo: '',
     place: '',
+    lat: null,
+    lng: null,
     created_at: '2026-10-23T00:00:00Z',
     ...partial,
   };
@@ -66,20 +68,30 @@ describe('csv', () => {
 
   it('BOM, 헤더, 날짜 오름차순으로 만든다', () => {
     const csv = toCsv([
-      tx({ type: 'expense', amount: 5000, occurred_on: '2026-10-23', category: '식비', memo: '점심, 김치찌개', place: '부엌' }),
+      tx({ type: 'expense', amount: 5000, occurred_on: '2026-10-23', category: '식비', memo: '점심, 김치찌개', place: '부엌', lat: 37.5665, lng: 126.978 }),
       tx({ type: 'income', amount: 3000000, occurred_on: '2026-10-01', category: '급여' }),
     ]);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     expect(csv.slice(1).split('\r\n')).toEqual([
-      '날짜,구분,분류,금액,메모,위치·사람',
-      '2026-10-01,수입,급여,3000000,,',
-      '2026-10-23,지출,식비,5000,"점심, 김치찌개",부엌',
+      '날짜,구분,분류,금액,메모,위치·사람,위도,경도',
+      '2026-10-01,수입,급여,3000000,,,,',
+      '2026-10-23,지출,식비,5000,"점심, 김치찌개",부엌,37.5665,126.978',
       '',
     ]);
   });
 
+  it('음수 좌표는 숫자 그대로 쓰고, 한쪽만 있으면 둘 다 비운다', () => {
+    const csv = toCsv([
+      tx({ type: 'expense', amount: 1, occurred_on: '2026-10-01', lat: -33.8688, lng: -151.2093 }),
+      tx({ type: 'expense', amount: 2, occurred_on: '2026-10-02', lat: 10, lng: null }),
+    ]);
+    const lines = csv.slice(1).split('\r\n');
+    expect(lines[1].endsWith(',-33.8688,-151.2093')).toBe(true);
+    expect(lines[2].endsWith(',,')).toBe(true);
+  });
+
   it('내역이 없으면 헤더만 있다', () => {
-    expect(toCsv([]).slice(1)).toBe('날짜,구분,분류,금액,메모,위치·사람\r\n');
+    expect(toCsv([]).slice(1)).toBe('날짜,구분,분류,금액,메모,위치·사람,위도,경도\r\n');
   });
 
   it('파일 이름에서 사용할 수 없는 문자를 지운다', () => {

@@ -157,6 +157,17 @@
           <select id="f-place" aria-describedby="f-place-hint"></select>
           <p id="f-place-hint" class="field-hint">대시보드의 "우리 집" 보기에서 이 내역이 놓일 자리입니다. 고르지 않으면 거실에 놓입니다.</p>
         </div>
+        <div class="field">
+          <div class="label-row">
+            <span class="field-label" id="f-gps-label">GPS 위치</span>
+            <button type="button" id="gps-clear" class="link-btn" hidden>지우기</button>
+          </div>
+          <div class="gps-row" aria-labelledby="f-gps-label">
+            <span id="gps-value" class="gps-value">없음</span>
+            <button type="button" id="gps-btn" class="btn ghost small">현재 위치 넣기</button>
+          </div>
+          <p class="field-hint">누를 때만 브라우저가 위치 권한을 묻고 좌표를 넣습니다. 넣지 않으면 비워 둡니다.</p>
+        </div>
         <p id="form-error" class="error" role="alert" hidden></p>
         <div class="dlg-actions">
           <button type="button" id="del-btn" class="btn danger" hidden>삭제</button>

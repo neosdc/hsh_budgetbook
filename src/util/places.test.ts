@@ -5,7 +5,7 @@ import migrationSql from '../../supabase/migrations/20261026000000_add_place.sql
 import { groupByPlace, incomeRatioLabel, isPlaceValue, PERSONS, percentLabel, placeLabel, placeOptionsHtml, PLACES, resolvePlace } from './places';
 
 function tx(amount: number, category: string, place: string, type: Tx['type'] = 'expense', occurred_on = '2026-10-10'): Tx {
-  return { id: `${category}-${amount}`, type, amount, occurred_on, category, memo: '', place, created_at: `${occurred_on}T00:00:00Z` };
+  return { id: `${category}-${amount}`, type, amount, occurred_on, category, memo: '', place, lat: null, lng: null, created_at: `${occurred_on}T00:00:00Z` };
 }
 
 describe('resolvePlace', () => {

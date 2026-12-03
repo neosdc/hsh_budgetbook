@@ -11,6 +11,8 @@ function tx(partial: Partial<Tx> & Pick<Tx, 'type' | 'amount'>): Tx {
     category: '식비',
     memo: '',
     place: '',
+    lat: null,
+    lng: null,
     created_at: '2026-10-23T00:00:00Z',
     ...partial,
   };

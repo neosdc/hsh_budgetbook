@@ -79,6 +79,8 @@ const tx = (date: string, type: Tx['type'], amount: number, category = '식비')
   category,
   memo: '',
   place: '',
+  lat: null,
+  lng: null,
   created_at: date,
 });
 

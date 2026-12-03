@@ -3,7 +3,7 @@ import { DEFAULT_CATEGORIES, type Budget, type Category, type RecurringInput, ty
 import { monthRange } from './util/dates';
 import { buildSearchFilter } from './util/search';
 
-const COLUMNS = 'id,type,amount,occurred_on,category,memo,place,created_at';
+const COLUMNS = 'id,type,amount,occurred_on,category,memo,place,lat,lng,created_at';
 
 /** 해당 월(YYYY-MM)의 내역을 가져온다. 접근 범위는 RLS가 로그인 사용자 본인 행으로 제한한다. */
 export async function fetchMonth(month: string): Promise<Tx[]> {

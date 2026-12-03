@@ -5,7 +5,7 @@ import { donutArcs, peopleOf, slicesByCategory, slicesByPerson, splitAmount } fr
 let n = 0;
 function tx(amount: number, category: string, place = '', type: Tx['type'] = 'expense', occurred_on = '2026-10-10'): Tx {
   n += 1;
-  return { id: `t${n}`, type, amount, occurred_on, category, memo: '', place, created_at: `${occurred_on}T00:00:${String(n % 60).padStart(2, '0')}Z` };
+  return { id: `t${n}`, type, amount, occurred_on, category, memo: '', place, lat: null, lng: null, created_at: `${occurred_on}T00:00:${String(n % 60).padStart(2, '0')}Z` };
 }
 
 describe('peopleOf', () => {

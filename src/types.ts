@@ -12,6 +12,10 @@ export interface Tx {
   memo: string;
   /** 위치·사람(집 안 위치 이름 또는 가족 이름). 비어 있으면 정하지 않음. src/util/places.ts 참고 */
   place: string;
+  /** 기록한 곳의 GPS 위도(WGS84). 넣지 않았으면 null이고, lng와 함께 비거나 함께 채워진다. */
+  lat: number | null;
+  /** 기록한 곳의 GPS 경도(WGS84) */
+  lng: number | null;
   created_at: string;
 }
 
@@ -23,6 +27,9 @@ export interface TxInput {
   category: string;
   memo: string;
   place: string;
+  /** 생략하면 DB 기본값 null. 수정할 때 위치를 지우려면 null을 넘긴다. 반복 내역 자동 생성분은 생략한다. */
+  lat?: number | null;
+  lng?: number | null;
 }
 
 /** 사용자 정의 분류 한 행 (public.categories) */

@@ -39,6 +39,7 @@
         <div class="viewbar-actions">
           <a class="btn ghost small" href="dashboard.html">대시보드</a>
           <button type="button" id="rec-btn" class="btn ghost small">반복 내역</button>
+          <button type="button" id="notes-btn" class="btn ghost small">메모</button>
         </div>
       </div>
 
@@ -287,6 +288,46 @@
             <button type="submit" id="rec-save" class="btn primary">추가</button>
           </div>
         </form>
+      </div>
+    </dialog>
+
+    <dialog id="notes-dlg" aria-labelledby="notes-dlg-title">
+      <div class="dlg-body">
+        <div class="dlg-head">
+          <h2 id="notes-dlg-title">메모</h2>
+          <button type="button" id="notes-close" class="icon-btn" aria-label="닫기">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
+          </button>
+        </div>
+        <form id="note-form" class="note-form" novalidate>
+          <div class="field">
+            <div class="label-row">
+              <label for="note-body" id="note-form-title">새 메모</label>
+              <span id="note-count" class="note-count" aria-live="polite"></span>
+            </div>
+            <textarea id="note-body" rows="4" maxlength="2000" placeholder="수입·지출과 별개로 남길 메모를 적으세요. Ctrl+Enter로 저장합니다."></textarea>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <span class="field-label" id="note-gps-label">GPS 위치</span>
+              <button type="button" id="note-gps-clear" class="link-btn" hidden>지우기</button>
+            </div>
+            <div class="gps-row" aria-labelledby="note-gps-label">
+              <span id="note-gps-value" class="gps-value">없음</span>
+              <button type="button" id="note-gps-btn" class="btn ghost small">현재 위치 넣기</button>
+              <button type="button" id="note-gps-pick" class="btn ghost small">지도에서 고르기</button>
+            </div>
+          </div>
+          <p class="hint">등록 시각은 저장할 때 자동으로 기록되며 수정해도 바뀌지 않습니다. 위치는 버튼을 누를 때만 넣습니다.</p>
+          <p id="note-error" class="error" role="alert" hidden></p>
+          <div class="dlg-actions">
+            <button type="button" id="notes-done" class="btn ghost">닫기</button>
+            <span class="spacer"></span>
+            <button type="button" id="note-cancel-edit" class="btn ghost" hidden>수정 취소</button>
+            <button type="submit" id="note-save" class="btn primary">저장</button>
+          </div>
+        </form>
+        <ul id="note-list" class="note-list" aria-label="저장된 메모"></ul>
       </div>
     </dialog>
 

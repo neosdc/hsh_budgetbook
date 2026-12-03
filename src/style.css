@@ -199,7 +199,7 @@ dialog::backdrop { background: rgba(8, 16, 12, 0.5); }
 .field { display: grid; gap: 6px; min-width: 0; }
 .field > label { font-size: 13px; color: var(--muted); }
 .field-hint { margin: 0; font-size: 12px; color: var(--muted); }
-input[type='text'], input[type='date'], select {
+input[type='text'], input[type='date'], select, textarea {
   font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
   border-radius: 6px; padding: 10px 12px; min-width: 0; width: 100%;
 }
@@ -379,6 +379,22 @@ a.btn { display: inline-block; text-decoration: none; }
 #rec-type-income:checked + label { background: var(--income-bg); color: var(--income); }
 #rec-dlg { width: min(520px, calc(100vw - 32px)); }
 @media (max-width: 420px) { .rec-row { flex-wrap: wrap; } .rec-row .cat-btns { width: 100%; justify-content: flex-end; } }
+
+/* 메모 */
+#notes-dlg { width: min(560px, calc(100vw - 32px)); }
+.note-form { display: grid; gap: 12px; }
+.note-form textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+.note-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.note-count.over { color: var(--expense); }
+.note-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); max-height: 40vh; overflow-y: auto; }
+.note-list .hint { padding: 10px 0; }
+.note-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.note-row.is-editing { background: var(--surface-2); }
+.note-main { min-width: 0; flex: 1; }
+.note-text { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.note-sub a { color: var(--accent); }
+@media (max-width: 420px) { .note-row { flex-wrap: wrap; } .note-row .cat-btns { width: 100%; justify-content: flex-end; } }
 
 /* 잔액·수입·지출 요약 접기: 가계부와 대시보드 공통(기본 접힘, 펼침 여부는 화면마다 기기에 저장) */
 .sum-fold { display: grid; gap: 8px; margin: 16px 0; }

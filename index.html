@@ -165,8 +165,9 @@
           <div class="gps-row" aria-labelledby="f-gps-label">
             <span id="gps-value" class="gps-value">없음</span>
             <button type="button" id="gps-btn" class="btn ghost small">현재 위치 넣기</button>
+            <button type="button" id="gps-pick" class="btn ghost small">지도에서 고르기</button>
           </div>
-          <p class="field-hint">누를 때만 브라우저가 위치 권한을 묻고 좌표를 넣습니다. 넣지 않으면 비워 둡니다.</p>
+          <p class="field-hint">"현재 위치 넣기"는 누를 때만 브라우저가 위치 권한을 묻습니다. 지도에서 직접 고를 수도 있고, 넣지 않으면 비워 둡니다.</p>
         </div>
         <p id="form-error" class="error" role="alert" hidden></p>
         <div class="dlg-actions">
@@ -176,6 +177,26 @@
           <button type="submit" id="save-btn" class="btn primary">저장</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="map-dlg" class="map-dlg" aria-labelledby="map-dlg-title">
+      <div class="dlg-body">
+        <div class="dlg-head">
+          <h2 id="map-dlg-title">지도에서 위치 고르기</h2>
+          <button type="button" id="map-close" class="icon-btn" aria-label="닫기">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
+          </button>
+        </div>
+        <div id="map-canvas" class="map-canvas" role="application" aria-label="지도. 누르면 그 자리에 핀을 놓고, 핀은 끌어서 옮길 수 있습니다."></div>
+        <p id="map-status" class="map-status" aria-live="polite"></p>
+        <p id="map-error" class="error" role="alert" hidden></p>
+        <div class="dlg-actions">
+          <button type="button" id="map-locate" class="btn ghost">내 위치로</button>
+          <span class="spacer"></span>
+          <button type="button" id="map-cancel" class="btn ghost">취소</button>
+          <button type="button" id="map-ok" class="btn primary" disabled>이 위치로</button>
+        </div>
+      </div>
     </dialog>
 
     <dialog id="cat-dlg" aria-labelledby="cat-dlg-title">

@@ -14,6 +14,17 @@ export function isValidLatLng(lat: number, lng: number): boolean {
   return Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
 }
 
+/** 지도에서 고른 점을 저장할 좌표로 바꾼다. 세계 지도를 옆으로 넘겨 경도가 ±180을 넘어도 범위 안으로 감고, 6자리로 자른다. */
+export function normalizeLatLng(lat: number, lng: number): LatLng | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const wrapped = ((((lng + 180) % 360) + 360) % 360) - 180;
+  const p = { lat: roundCoord(lat), lng: roundCoord(wrapped === -180 && lng > 0 ? 180 : wrapped) };
+  return isValidLatLng(p.lat, p.lng) ? p : null;
+}
+
+/** 지도를 처음 열 때 좌표가 없으면 보여 줄 곳(서울시청) */
+export const DEFAULT_CENTER: LatLng = { lat: 37.5665, lng: 126.978 };
+
 /** 행의 lat/lng에서 좌표를 꺼낸다. 하나라도 비었거나 범위를 벗어나면 null. */
 export function toLatLng(lat: number | null | undefined, lng: number | null | undefined): LatLng | null {
   if (lat == null || lng == null || !isValidLatLng(lat, lng)) return null;

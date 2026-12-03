@@ -229,10 +229,26 @@ input[type='text'], input[type='date'], select {
 .side-head h2 { margin: 0; }
 .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .label-row label, .label-row .field-label { font-size: 13px; color: var(--muted); }
-.gps-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.gps-value { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gps-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+.gps-value { flex: 1 1 140px; min-width: 0; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gps-value.is-empty { color: var(--muted); }
 .gps-value a { color: var(--accent); }
+
+/* 지도에서 위치 고르기 */
+.map-dlg { width: min(640px, calc(100vw - 32px)); }
+.map-canvas {
+  height: min(420px, calc(100vh - 260px)); min-height: 240px;
+  border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  background: var(--surface-2); touch-action: none;
+}
+.map-status { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.4em; }
+.map-pin { background: none; border: 0; }
+.map-pin span {
+  display: block; width: 22px; height: 22px; margin: 0 3px;
+  background: var(--expense); border: 2px solid #fff; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.map-canvas .leaflet-container, .map-canvas { font: inherit; }
 .link-btn { background: none; border: 0; padding: 0; font-size: 13px; color: var(--accent); cursor: pointer; text-decoration: underline; }
 .dlg-body { padding: 20px; display: grid; gap: 16px; }
 .dlg-body .hint { margin: 0; font-size: 12px; color: var(--muted); }

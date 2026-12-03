@@ -5,6 +5,7 @@ import { describeError } from './errors';
 import { BudgetManager } from './budgets';
 import { RecurringManager } from './recurring';
 import { CategoryManager, type CategoryChange } from './categories';
+import { MapPicker } from './mapPicker';
 import type { Tx, TxInput, TxType } from './types';
 import { OVERALL, budgetStatuses, worsened, type BudgetStatus } from './util/budget';
 import { categoryOptions } from './util/categories';
@@ -57,6 +58,7 @@ export class Ledger {
   private gps: LatLng | null = null;
   /** 위치 요청마다 늘린다. 대화상자를 닫거나 다시 열면 늦게 온 응답을 버린다. */
   private gpsToken = 0;
+  private readonly mapPicker = new MapPicker();
   private exporting = false;
   private searchTimer: number | undefined;
   private deleteArmed = false;
@@ -491,6 +493,15 @@ export class Ledger {
     btn.textContent = p ? '다시 가져오기' : '현재 위치 넣기';
   }
 
+  /** 지도 창을 열어 고른 좌표를 넣는다. 진행 중인 "현재 위치" 요청은 버린다. 취소하면 그대로 둔다. */
+  private async pickOnMap(): Promise<void> {
+    const token = ++this.gpsToken;
+    this.setGps(this.gps);
+    this.showFormError('');
+    const p = await this.mapPicker.open(this.gps);
+    if (p && token === this.gpsToken && this.dlg.open) this.setGps(p);
+  }
+
   /** 브라우저 Geolocation으로 현재 위치를 가져와 대화상자에 넣는다. 사용자가 버튼을 누를 때만 부른다. */
   private requestGps(): void {
     if (!('geolocation' in navigator)) {
@@ -663,6 +674,7 @@ export class Ledger {
     $('tx-form').addEventListener('submit', (e) => void this.onSubmit(e as SubmitEvent));
     $('del-btn').addEventListener('click', () => void this.onDelete());
     $('gps-btn').addEventListener('click', () => this.requestGps());
+    $('gps-pick').addEventListener('click', () => void this.pickOnMap());
     $('gps-clear').addEventListener('click', () => {
       this.gpsToken++;
       this.setGps(null);

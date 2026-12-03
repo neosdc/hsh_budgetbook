@@ -188,6 +188,11 @@
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
           </button>
         </div>
+        <form id="map-search" class="map-search" role="search" novalidate>
+          <input type="search" id="map-q" maxlength="120" autocomplete="off" enterkeyhint="search" placeholder="장소·주소 검색 (예: 서울역, 세종대로 110)" aria-label="장소나 주소 검색" />
+          <button type="submit" id="map-search-btn" class="btn ghost">검색</button>
+        </form>
+        <ul id="map-results" class="map-results" aria-label="검색 결과" hidden></ul>
         <div id="map-canvas" class="map-canvas" role="application" aria-label="지도. 누르면 그 자리에 핀을 놓고, 핀은 끌어서 옮길 수 있습니다."></div>
         <p id="map-status" class="map-status" aria-live="polite"></p>
         <p id="map-error" class="error" role="alert" hidden></p>

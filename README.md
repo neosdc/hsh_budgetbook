@@ -46,6 +46,8 @@ GitHub Pages는 서버 코드를 실행하지 못하므로 브라우저가 Supab
 데이터 보호는 `public.transactions`의 RLS 정책(`user_id = auth.uid()`)이 담당합니다.
 `sb_secret_...` 키와 `service_role` 키는 이 저장소에 절대 넣지 않습니다.
 
+별도 앱 Cairn(NAS)이 `notes`를 한 번 가져갈 수 있도록 읽기 전용 함수 `cairn_export_notes(p_secret, ...)`가 있습니다(`supabase/migrations/20261204000000_cairn_export_notes.sql`). 비밀값의 SHA-256 해시만 DB(`cairn_export_config`)에 두고, 맞는 비밀값을 보낸 호출에만 `id, body, lat, lng, created_at`을 돌려줍니다. `notes`를 바꾸거나 지우지 않으며 `user_id`는 내보내지 않습니다. 설정 방법은 마이그레이션 파일 머리말에 있습니다.
+
 ### 폴더 구조
 
 ![hsh_budgetbook 폴더 구조: 저장소가 src, supabase/migrations, docs, .github/workflows로 나뉘고 src 안은 로그인·데이터 접근, 가계부 화면, 대시보드, 공용 계산으로 이루어진다](docs/structure.svg)

@@ -1,5 +1,5 @@
 import { fetchBudgets, saveBudgets } from './api';
-import { $, formatAmountField, toast } from './dom';
+import { $, formatAmountField, lockButton, toast } from './dom';
 import { guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import type { Budget } from './types';
@@ -125,7 +125,7 @@ export class BudgetManager {
       return;
     }
     this.saving = true;
-    $<HTMLButtonElement>('bud-save').disabled = true;
+    const unlock = lockButton($<HTMLButtonElement>('bud-save'));
     this.showError('');
     try {
       await saveBudgets(changes);
@@ -144,7 +144,7 @@ export class BudgetManager {
       }
     } finally {
       this.saving = false;
-      $<HTMLButtonElement>('bud-save').disabled = false;
+      unlock();
     }
   }
 

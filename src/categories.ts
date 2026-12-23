@@ -6,7 +6,7 @@ import {
   seedDefaultCategories,
   setCategoryOrder,
 } from './api';
-import { $ } from './dom';
+import { $, renderRows } from './dom';
 import { guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import { DEFAULT_CATEGORIES, type Category, type TxType } from './types';
@@ -96,7 +96,7 @@ export class CategoryManager {
       this.setBusyState();
       return;
     }
-    box.innerHTML = list
+    const html = list
       .map((c, i) => {
         if (c.id === this.editingId) {
           return (
@@ -121,6 +121,7 @@ export class CategoryManager {
         );
       })
       .join('');
+    renderRows(box, html, $('cat-new'));
     this.setBusyState();
     const edit = box.querySelector<HTMLInputElement>('.cat-edit');
     if (edit) {
@@ -136,8 +137,9 @@ export class CategoryManager {
   }
 
   private setBusyState(): void {
-    this.dlg.querySelectorAll<HTMLButtonElement>('button[data-act], #cat-add-btn').forEach((b) => {
-      if (this.busy) b.disabled = true;
+    // 처리 중에는 누름을 무시한다. disabled로 막으면 키보드 포커스가 사라지므로 상태로만 알린다.
+    this.dlg.querySelectorAll<HTMLButtonElement>('button[data-act]').forEach((b) => {
+      if (this.busy) b.setAttribute('aria-disabled', 'true');
     });
     $<HTMLButtonElement>('cat-add-btn').disabled = this.busy || !this.loaded;
   }

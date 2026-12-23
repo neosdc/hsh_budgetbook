@@ -213,6 +213,8 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 .bar2d .g-val { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .bar2d .g-hit { fill: transparent; }
 .bar2d .g-bar { cursor: pointer; }
+.bar2d .g-bar:focus { outline: none; }
+.bar2d .g-bar:focus-visible .g-hit { stroke: var(--focus); stroke-width: 2; }
 .bar2d .g-bar.income .g-fill { fill: var(--c-income); }
 .bar2d .g-bar.expense .g-fill { fill: var(--c-expense); }
 .bar2d .g-bar.hot .g-fill { stroke: var(--fg); stroke-width: 2; }

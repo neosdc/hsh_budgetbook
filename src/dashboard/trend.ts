@@ -12,11 +12,14 @@ import { compactWon, lastMonths, monthlyTotals, niceMax, type MonthTotal } from 
 /** 보여 줄 개월 수 */
 export const TREND_MONTHS = 12;
 
-const W = 720;
 const H = 280;
-const PAD = { l: 52, r: 8, t: 14, b: 38 };
-const BAR = 16;
+const PAD = { l: 48, r: 4, t: 14, b: 38 };
 const GAP = 2;
+/** 막대 하나의 최대 폭(px)과, 한 달 칸에서 막대 두 개가 차지하는 비율 */
+const MAX_BAR = 28;
+const BAR_FILL = 0.68;
+/** 한 달 칸이 이보다 좁으면 '월'을 빼고 숫자만 쓴다(px) */
+const MIN_LABEL_W = 30;
 
 /** 위가 둥근 막대(아래는 기준선에 붙어 직각). 높이가 반지름보다 작으면 둥글림을 줄인다. */
 function barPath(x: number, y: number, w: number, h: number): string {
@@ -24,12 +27,15 @@ function barPath(x: number, y: number, w: number, h: number): string {
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-function chartSvg(totals: readonly MonthTotal[]): string {
+/** 화면 폭(W)에 맞춰 그린다. 휴대폰에서도 옆으로 밀지 않고 12개월이 모두 보인다. */
+function chartSvg(totals: readonly MonthTotal[], W: number): string {
   const plotW = W - PAD.l - PAD.r;
   const plotH = H - PAD.t - PAD.b;
   const max = niceMax(Math.max(...totals.flatMap((t) => [t.income, t.expense])));
   const y = (v: number): number => PAD.t + plotH - (v / max) * plotH;
   const colW = plotW / totals.length;
+  const bar = Math.min(MAX_BAR, (colW * BAR_FILL - GAP) / 2);
+  const unit = colW >= MIN_LABEL_W ? '월' : '';
 
   const grid = [0, 1, 2, 3, 4]
     .map((i) => {
@@ -49,20 +55,20 @@ function chartSvg(totals: readonly MonthTotal[]): string {
       const yearLabel = i === 0 || m === 1 ? `<text class="tick" x="${cx}" y="${H - 6}" text-anchor="middle">${t.month.slice(0, 4)}</text>` : '';
       const bars = (
         [
-          ['income', t.income, cx - GAP / 2 - BAR],
+          ['income', t.income, cx - GAP / 2 - bar],
           ['expense', t.expense, cx + GAP / 2],
         ] as const
       )
         .map(([kind, value, x]) => {
           const h = (value / max) * plotH;
-          return h > 0 ? `<path class="bar ${kind}" d="${barPath(x, y(value), BAR, h)}" />` : '';
+          return h > 0 ? `<path class="bar ${kind}" d="${barPath(x, y(value), bar, h)}" />` : '';
         })
         .join('');
       return (
         `<g class="grp" data-i="${i}">` +
         `<rect class="hit" x="${PAD.l + colW * i}" y="${PAD.t}" width="${colW}" height="${plotH}" />` +
         bars +
-        `<text class="tick" x="${cx}" y="${H - 22}" text-anchor="middle">${m}월</text>${yearLabel}</g>`
+        `<text class="tick" x="${cx}" y="${H - 22}" text-anchor="middle">${m}${unit}</text>${yearLabel}</g>`
       );
     })
     .join('');
@@ -73,11 +79,23 @@ function chartSvg(totals: readonly MonthTotal[]): string {
 /** 월별 흐름: 막대 그래프, 월평균 지출, 월별 표 */
 export class TrendView {
   private totals: MonthTotal[] = [];
+  private width = 0;
   private readonly tip = $('trend-tip');
   private readonly wrap = $('trend-chart');
 
   constructor() {
     this.bind();
+    // 숨어 있다가 보일 때와 화면 폭이 바뀔 때 다시 그린다.
+    new ResizeObserver(() => {
+      if (this.wrap.clientWidth !== this.width) this.draw();
+    }).observe(this.wrap);
+  }
+
+  private draw(): void {
+    this.width = this.wrap.clientWidth;
+    if (this.width === 0 || this.totals.length === 0) return;
+    this.tip.hidden = true;
+    this.wrap.innerHTML = chartSvg(this.totals, this.width);
   }
 
   /** 추이 화면이 다루는 달 목록(오래된 달부터) */
@@ -102,7 +120,7 @@ export class TrendView {
       `월평균 지출 <strong>${won(avg)}원</strong>${counted > 0 && counted < totals.length ? ` <span class="count">(기록이 있는 ${counted}개월 기준)</span>` : ''}` +
       ` · 12개월 잔액 <strong class="${balance < 0 ? 'neg' : ''}">${balance < 0 ? '−' : ''}${won(Math.abs(balance))}원</strong>`;
 
-    this.wrap.innerHTML = chartSvg(totals);
+    this.draw();
 
     $('trend-rows').innerHTML = [...totals]
       .reverse()

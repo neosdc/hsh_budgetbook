@@ -350,7 +350,7 @@ a.btn { display: inline-block; text-decoration: none; }
 /* 추이 */
 .trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 16px 0 12px; }
 .trend-head h2 { font-family: var(--font-display); font-size: 22px; margin: 0; }
-.legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex: none; gap: 14px; white-space: nowrap; font-size: 13px; color: var(--muted); }
 .lg::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .lg.income::before { background: var(--c-income); }
 .lg.expense::before { background: var(--c-expense); }
@@ -362,7 +362,7 @@ a.btn { display: inline-block; text-decoration: none; }
 }
 .chart-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 8px 4px; margin: 16px 0; }
 .chart-scroll { position: relative; overflow-x: auto; }
-.chart { min-width: 560px; }
+.chart { min-height: 280px; }
 .chart svg { display: block; width: 100%; height: auto; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .grid.base { stroke: var(--muted); }
@@ -438,3 +438,30 @@ a.btn { display: inline-block; text-decoration: none; }
 .sum-toggle[aria-expanded='true'] .sum-chev { transform: rotate(90deg); }
 .sum-toggle-state { font-weight: 400; font-size: 13px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .sum-chev { transition: none; } }
+
+/* 손가락으로 쓰는 기기: 누르는 영역은 44px 이상, 입력칸 글자는 16px(더 작으면 iPhone이 입력할 때 화면을 확대한다).
+   마우스를 쓰는 화면은 지금의 촘촘한 크기를 그대로 둔다. */
+@media (pointer: coarse) {
+  .btn, .tab, .sum-toggle, .seg label, button.chip, .pie-item, .map-results button, summary { min-height: 44px; }
+  a.btn { display: inline-flex; align-items: center; justify-content: center; }
+  .btn.small { padding-inline: 12px; }
+  .icon-btn, .icon-btn.small { width: 44px; height: 44px; }
+  .seg label { display: grid; place-items: center; }
+  button.chip { min-width: 52px; }
+  .cat-btns, .viewbar-actions, .head-actions, .filters { gap: 8px; }
+  summary { padding-block: 11px !important; }
+  /* 칸 이름 옆의 글자 버튼은 줄 높이를 바꾸지 않고 누르는 영역만 넓힌다. */
+  button.link-btn { position: relative; }
+  button.link-btn::after { content: ''; position: absolute; inset: -17px -8px -7px; }
+  .trend-table th:has(> a.link-btn) { padding-block: 0; }
+  .trend-table a.link-btn { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+  input:not(#f-amount), select, textarea { font-size: 16px; }
+}
+/* 버튼이 커진 만큼 위쪽 여백을 줄여, 휴대폰 첫 화면에 내역이 보이게 한다. */
+@media (pointer: coarse) and (max-width: 560px) {
+  .viewbar, .budget-row, .search { margin-top: 10px; }
+  #month-nav, #month-view .sum-fold { margin-block: 8px; }
+  .cols { margin-top: 12px; }
+  .list-head { gap: 8px 12px; }
+  .day:first-child { margin-top: 6px; }
+}

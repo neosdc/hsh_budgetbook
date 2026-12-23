@@ -33,7 +33,7 @@
 
 ### 전체 구성도
 
-![hsh_budgetbook 전체 구성도: GitHub Pages의 가계부·대시보드 페이지가 공용 계산 코드와 Supabase 클라이언트를 함께 쓰고, 클라이언트가 Google 로그인과 RLS로 보호되는 Postgres에 접속한다](docs/architecture.svg)
+![hsh_budgetbook 전체 구성도: GitHub Pages의 가계부·대시보드 페이지가 공용 계산 코드와 Supabase 클라이언트를 함께 쓰고, 클라이언트가 Google 로그인과 RLS로 보호되는 Postgres에 접속한다. 지도 타일과 장소 검색은 OpenStreetMap에서 받고, Cairn이 메모를 읽기 전용으로 가져간다](docs/architecture.svg)
 
 그림은 [`docs/architecture.html`](docs/architecture.html)에서 만듭니다. 장비를 추가하거나 구조가 바뀌면 이 HTML을 고친 뒤 diagram-design 스킬의 `export_svg.py`로 `docs/architecture.svg`를 다시 만드세요.
 
@@ -62,15 +62,23 @@ src/
   main.ts        로그인 상태에 따라 화면 전환
   auth.ts        Google 로그인/로그아웃, 로그인 실패 메시지
   api.ts         transactions, categories, budgets, notes 조회/저장/삭제
+  supabase.ts    Supabase 클라이언트(접속 정보는 config.ts)
   budgets.ts     예산 목록과 예산 설정 대화상자
+  categories.ts  분류 관리
   recurring.ts   반복 내역 규칙 관리와 밀린 회차 생성
   notes.ts       메모 목록과 등록/수정 대화상자
   gpsField.ts    입력 창의 GPS 위치 칸(현재 위치 넣기, 지도에서 고르기). 내역과 메모가 함께 씀
   mapPicker.ts   지도에서 위치 고르기 대화상자(Leaflet, 장소 검색은 util/geocode.ts)
   dashboard/     3D 대시보드 페이지(main.ts: 데이터·조작, scene.ts: 분류별 2D 막대 그래프(SVG), dashboard.css)
+    pies.ts      원형(도넛) 그래프와 범례
     trend.ts     통계로 보기의 월별 흐름(2D SVG 막대, 예전 "추이" 화면)
     house/       "우리 집" 보기(model.ts: 집 모형, scene.ts: 자리별 막대와 카드)
   ledger.ts      가계부 화면(요약, 목록, 분류, 입력 대화상자)
+  dialogGuard.ts 입력 대화상자 닫기 공통 처리(저장하지 않은 내용이 있으면 확인)
+  monthParam.ts  보고 있는 달을 주소의 ?month= 에 보관. 가계부와 대시보드가 함께 씀
+  summaryFold.ts 요약 펼침 여부. 가계부와 대시보드가 함께 씀
+  errors.ts      Supabase·네트워크 오류를 한국어 안내 문장으로 변환
+  dom.ts icons.ts types.ts   DOM 도우미, 지도 핀 아이콘, 공용 타입
   util/          날짜·합계·서식 계산 (단위 테스트 대상)
 supabase/migrations/   DB 스키마 SQL
 docs/                  전체 구성도(architecture.*)와 폴더 구조도(structure.*). .html이 원본, .svg는 내보낸 그림

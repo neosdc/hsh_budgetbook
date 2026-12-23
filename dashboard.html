@@ -57,7 +57,7 @@
         </div>
       </div>
 
-      <div class="sum-fold">
+      <div id="sum-fold" class="sum-fold">
         <button type="button" id="sum-toggle" class="sum-toggle" aria-expanded="false" aria-controls="dash-stats">
           <svg class="sum-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
           <span>수입 · 지출 · 잔액</span>
@@ -66,6 +66,13 @@
         <section id="dash-stats" class="summary stats3" aria-label="기간 요약" hidden></section>
       </div>
 
+      <section id="dash-error" class="dash-error" role="alert" hidden>
+        <strong>내역을 불러오지 못했습니다</strong>
+        <p id="dash-error-text"></p>
+        <button type="button" id="dash-retry" class="btn primary">다시 시도</button>
+      </section>
+
+      <div id="dash-content" tabindex="-1">
       <section id="pies" class="pies" aria-label="지출 구성" hidden>
         <div class="pie-card">
           <div class="pie-head">
@@ -119,7 +126,7 @@
             </span>
             <span id="hint-house">
               <span class="hint-fine">내역의 위치·사람에 따라 자리를 정합니다 · 카드나 막대를 누르면 내역</span>
-              <span class="hint-touch">카드나 막대를 누르면 내역 · 한 손가락으로 돌리기</span>
+              <span class="hint-touch">카드나 막대를 누르면 내역 · 옆으로 밀어 돌리기</span>
             </span>
           </p>
           <div id="house-tools" class="house-tools">
@@ -159,6 +166,7 @@
           </table>
         </div>
       </details>
+      </div>
     </div>
 
     <script type="module" src="/src/dashboard/main.ts"></script>

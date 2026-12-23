@@ -177,13 +177,27 @@ class Dashboard {
         this.cache.set(anchor, rows);
       }
       if (id !== this.request) return;
+      this.showLoadError('');
       this.render(rows);
     } catch (e) {
       if (id !== this.request) return;
-      this.stageMessage(describeError(e, '불러오기'));
+      this.closePick();
+      this.showLoadError(describeError(e, '불러오기'));
     } finally {
       if (id === this.request) $('stage-wrap').classList.remove('loading');
     }
+  }
+
+  /** 불러오기에 실패하면 빈 그래프나 이전 달 값 대신 오류와 다시 시도 버튼을 위에 보여 준다. 빈 문자열이면 되돌린다. */
+  private showLoadError(message: string): void {
+    const box = $('dash-error');
+    const failed = message !== '';
+    const hadFocus = box.contains(document.activeElement);
+    $('dash-error-text').textContent = message;
+    box.hidden = !failed;
+    $('sum-fold').hidden = failed;
+    $('dash-content').hidden = failed;
+    if (!failed && hadFocus) $('dash-content').focus({ preventScroll: true });
   }
 
   private render(windowRows: readonly Tx[]): void {
@@ -386,6 +400,9 @@ class Dashboard {
     const pick = $('pick');
     $(after === 'pies' ? 'pies' : 'stage-card').after(pick);
     pick.hidden = false;
+    // 그래프가 화면보다 길면 목록이 화면 밖에 열리므로, 보이는 데까지만 스크롤한다.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    pick.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
   }
 
   /** 원형 그래프 조각을 누르면 그 조각의 내역을 보여 준다. */
@@ -531,6 +548,10 @@ class Dashboard {
     $('prev-btn').addEventListener('click', () => move(-1));
     $('next-btn').addEventListener('click', () => move(1));
     $('reset-view').addEventListener('click', () => (this.house?.resetView()));
+    $('dash-retry').addEventListener('click', () => {
+      $('dash-error-text').textContent = '다시 불러오는 중입니다.';
+      void this.load();
+    });
     $('pick-close').addEventListener('click', () => this.closePick());
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !$('pick').hidden) this.closePick();

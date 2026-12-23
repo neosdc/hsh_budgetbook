@@ -1,6 +1,7 @@
 import { SEARCH_LIMIT, fetchAll, fetchMonth, removeTx, saveTx, searchTx } from './api';
 import { loadSummaryOpen, saveSummaryOpen } from './summaryFold';
 import { $, downloadText, formatAmountField, toast } from './dom';
+import { guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import { BudgetManager } from './budgets';
 import { RecurringManager } from './recurring';
@@ -56,6 +57,12 @@ export class Ledger {
   /** 늦게 도착한 이전 요청의 응답을 버리기 위한 순번 */
   private seq = 0;
   private saving = false;
+  /** 입력 창을 채운 직후의 값. 지금 값과 다르면 저장하지 않은 내용이 있는 것이다. */
+  private formBaseline = '';
+  /** 요약을 펼쳤는지. 접혀 있으면 월 예산 카드의 금액도 숨긴다. */
+  private amountsOpen = loadSummaryOpen();
+  /** 좁은 화면에서 분류별 예산을 펼쳤는지 */
+  private budgetsOpen = false;
   private readonly mapPicker = new MapPicker();
   private exporting = false;
   private searchTimer: number | undefined;
@@ -167,7 +174,10 @@ export class Ledger {
       const sel = $<HTMLSelectElement>('f-category');
       const r = change.renamed;
       const keep = r && r.type === this.selectedType() && sel.value === r.from ? r.to : sel.value;
+      // 분류 이름이 바뀌어 선택값이 달라진 것은 사용자가 고친 내용이 아니다.
+      const clean = this.formSnapshot() === this.formBaseline;
       this.fillCategories(keep);
+      if (clean) this.formBaseline = this.formSnapshot();
     }
     if (change.renamed) {
       // 이름이 바뀐 분류의 내역도 서버에서 함께 바뀌었으므로 화면의 내역을 다시 불러온다.
@@ -399,26 +409,36 @@ export class Ledger {
         : warn > 0
           ? `<p class="bud-alert warn" role="status">예산의 80%에 이른 항목이 ${warn}개 있습니다.</p>`
           : '';
+    // 좁은 화면에서는 대표 하나(전체 지출, 없으면 가장 많이 쓴 분류)만 보이고 나머지는 접는다.
+    const lead = list.find((x) => x.key === OVERALL) ?? list.reduce((a, b) => (b.ratio > a.ratio ? b : a), list[0]);
+    const show = this.amountsOpen;
     const items = list
       .map((x) => {
         const label = x.key === OVERALL ? '전체 지출' : x.key;
         const text =
           x.state === 'over'
-            ? `${won(-x.remaining)}원 초과`
+            ? show ? `${won(-x.remaining)}원 초과` : '초과'
             : x.state === 'warn'
-              ? `경고 · ${won(x.remaining)}원 남음`
-              : `${won(x.remaining)}원 남음`;
+              ? show ? `경고 · ${won(x.remaining)}원 남음` : '경고'
+              : show ? `${won(x.remaining)}원 남음` : '예산 안';
+        const amounts = show ? `<strong>${won(x.spent)}</strong> / ${won(x.budget)}원 · ` : '';
         const pct = Math.min(100, x.ratio * 100);
         return (
-          `<div class="bud-item${x.key === OVERALL ? ' overall' : ''} ${x.state}">` +
+          `<div class="bud-item${x.key === OVERALL ? ' overall' : ''}${x === lead ? ' lead' : ''} ${x.state}">` +
           `<div class="bud-top"><span>${esc(label)}</span>` +
-          `<span class="bud-amts"><strong>${won(x.spent)}</strong> / ${won(x.budget)}원 · ${Math.round(x.ratio * 100)}%</span></div>` +
+          `<span class="bud-amts">${amounts}${Math.round(x.ratio * 100)}%</span></div>` +
           `<div class="bud-bar"><div class="bud-fill" data-w="${pct.toFixed(1)}"></div></div>` +
           `<div class="bud-state">${esc(text)}</div></div>`
         );
       })
       .join('');
-    body.innerHTML = `${alert}<div class="bud-items">${items}</div>`;
+    const more =
+      list.length > 1
+        ? `<button type="button" class="btn ghost small bud-more" aria-expanded="${this.budgetsOpen}" aria-controls="bud-items">` +
+          `${this.budgetsOpen ? '분류별 예산 접기' : `나머지 예산 ${list.length - 1}개 보기`}</button>`
+        : '';
+    const note = show ? '' : '<p class="hint bud-hidden">금액은 위의 잔액 · 수입 · 지출을 펼치면 함께 보입니다.</p>';
+    body.innerHTML = `${alert}<div id="bud-items" class="bud-items${this.budgetsOpen ? ' open' : ''}">${items}</div>${more}${note}`;
     body.querySelectorAll<HTMLElement>('.bud-fill').forEach((el) => {
       el.style.width = `${el.dataset.w ?? '0'}%`;
     });
@@ -475,8 +495,18 @@ export class Ledger {
     $<HTMLSelectElement>('f-place').innerHTML = placeOptionsHtml(tx?.place ?? '', esc);
     this.gps.set(tx ? toLatLng(tx.lat, tx.lng) : null);
     $('del-btn').hidden = !tx;
+    this.formBaseline = this.formSnapshot();
     this.dlg.showModal();
     this.amountInput.focus();
+  }
+
+  private formSnapshot(): string {
+    const ids = ['f-amount', 'f-date', 'f-category', 'f-memo', 'f-place'];
+    return JSON.stringify([
+      this.selectedType(),
+      this.gps.value,
+      ...ids.map((id) => $<HTMLInputElement | HTMLSelectElement>(id).value),
+    ]);
   }
 
   private closeDialog(): void {
@@ -600,11 +630,18 @@ export class Ledger {
     $('cat-manage-link').addEventListener('click', () => void this.cats.open(this.selectedType()));
     $('rec-btn').addEventListener('click', () => void this.recurring.open());
     $('notes-btn').addEventListener('click', () => void this.notes.open());
-    applySummaryOpen(loadSummaryOpen());
+    applySummaryOpen(this.amountsOpen);
     $('sum-toggle').addEventListener('click', () => {
-      const open = $('sum-toggle').getAttribute('aria-expanded') !== 'true';
-      applySummaryOpen(open);
-      saveSummaryOpen(open);
+      this.amountsOpen = !this.amountsOpen;
+      applySummaryOpen(this.amountsOpen);
+      saveSummaryOpen(this.amountsOpen);
+      this.renderBudget();
+    });
+    $('budget-body').addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('.bud-more')) return;
+      this.budgetsOpen = !this.budgetsOpen;
+      this.renderBudget();
+      $('budget-body').querySelector<HTMLElement>('.bud-more')?.focus();
     });
     $('budget-btn').addEventListener('click', () => void this.budgets.open(this.cats.names('expense')));
     $('export-btn').addEventListener('click', () => this.exportCurrent());
@@ -630,10 +667,10 @@ export class Ledger {
 
     $('tx-form').addEventListener('submit', (e) => void this.onSubmit(e as SubmitEvent));
     $('del-btn').addEventListener('click', () => void this.onDelete());
-    $('cancel-btn').addEventListener('click', () => this.closeDialog());
-    $('dlg-close').addEventListener('click', () => this.closeDialog());
-    this.dlg.addEventListener('click', (e) => {
-      if (e.target === this.dlg) this.closeDialog();
+    guardDialog(this.dlg, {
+      isDirty: () => this.formSnapshot() !== this.formBaseline,
+      buttons: [$('cancel-btn'), $('dlg-close')],
+      close: () => this.closeDialog(),
     });
     // 구분을 바꾸면 선택한 분류는 다른 구분의 것이므로, 수정 중인 내역과 같은 구분일 때만 원래 분류를 유지한다.
     const refill = (): void =>

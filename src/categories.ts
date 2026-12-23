@@ -7,6 +7,7 @@ import {
   setCategoryOrder,
 } from './api';
 import { $ } from './dom';
+import { guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import { DEFAULT_CATEGORIES, type Category, type TxType } from './types';
 import { moveItem, normalizeOrder, validateCategoryName } from './util/categories';
@@ -128,6 +129,12 @@ export class CategoryManager {
     }
   }
 
+  /** 추가하지 않은 새 이름이나 저장하지 않은 이름 변경이 있는지 */
+  private isDirty(): boolean {
+    const edit = this.dlg.querySelector<HTMLInputElement>('.cat-edit');
+    return $<HTMLInputElement>('cat-new').value.trim() !== '' || (edit !== null && edit.value !== edit.defaultValue);
+  }
+
   private setBusyState(): void {
     this.dlg.querySelectorAll<HTMLButtonElement>('button[data-act], #cat-add-btn').forEach((b) => {
       if (this.busy) b.disabled = true;
@@ -246,14 +253,11 @@ export class CategoryManager {
   /* ---------- 이벤트 ---------- */
 
   private bind(): void {
-    $('cat-close').addEventListener('click', () => this.dlg.close());
-    $('cat-done').addEventListener('click', () => this.dlg.close());
-    this.dlg.addEventListener('click', (e) => {
-      if (e.target === this.dlg) this.dlg.close();
-    });
+    guardDialog(this.dlg, { isDirty: () => this.isDirty(), buttons: [$('cat-close'), $('cat-done')] });
     this.dlg.addEventListener('close', () => {
       this.editingId = null;
       this.clearArm();
+      $<HTMLInputElement>('cat-new').value = '';
     });
 
     const onType = (type: TxType): void => {

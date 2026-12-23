@@ -20,5 +20,5 @@ export function describeError(e: unknown, action: '저장' | '삭제' | '불러�
   }
   if (code === '42501') return '이 계정에는 권한이 없습니다. 다시 로그인하세요.';
   if (code === '23514' || code === '22P02' || code === '22007') return '입력값이 올바르지 않습니다. 금액과 날짜를 확인하세요.';
-  return `${action}하지 못했습니다. 잠시 후 다시 시도하세요.`;
+  return `${action === '불러오기' ? '불러오지' : `${action}하지`} 못했습니다. 잠시 후 다시 시도하세요.`;
 }

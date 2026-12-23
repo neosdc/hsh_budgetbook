@@ -154,6 +154,8 @@ export class HouseScene {
     }
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    // OrbitControls는 터치 스크롤을 모두 막는다. 위아래로 밀면 페이지가 스크롤되고, 옆으로 밀면 모형이 돌게 한다.
+    this.renderer.domElement.style.touchAction = 'pan-y';
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 2;

@@ -1,5 +1,6 @@
 import { NOTE_LIMIT, fetchNotes, removeNote, saveNote } from './api';
 import { $, toast } from './dom';
+import { confirmDiscard, guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import { GpsField } from './gpsField';
 import type { MapPicker } from './mapPicker';
@@ -114,6 +115,16 @@ export class NotesManager {
     this.updateCount();
   }
 
+  /** 입력 폼에 저장하지 않은 내용이 있는지. 새 메모는 빈 칸, 수정은 원래 메모와 비교한다. */
+  private isDirty(): boolean {
+    const p = this.gps.value;
+    return (
+      this.bodyInput.value !== (this.editing?.body ?? '') ||
+      (p?.lat ?? null) !== (this.editing?.lat ?? null) ||
+      (p?.lng ?? null) !== (this.editing?.lng ?? null)
+    );
+  }
+
   private updateCount(): void {
     const n = this.bodyInput.value.trim().length;
     const el = $('note-count');
@@ -193,11 +204,7 @@ export class NotesManager {
   /* ---------- 이벤트 ---------- */
 
   private bind(): void {
-    $('notes-close').addEventListener('click', () => this.dlg.close());
-    $('notes-done').addEventListener('click', () => this.dlg.close());
-    this.dlg.addEventListener('click', (e) => {
-      if (e.target === this.dlg) this.dlg.close();
-    });
+    guardDialog(this.dlg, { isDirty: () => this.isDirty(), buttons: [$('notes-close'), $('notes-done')] });
     this.dlg.addEventListener('close', () => {
       this.disarm();
       this.gps.cancel();
@@ -215,6 +222,7 @@ export class NotesManager {
     });
     this.bodyInput.addEventListener('input', () => this.updateCount());
     $('note-cancel-edit').addEventListener('click', () => {
+      if (!confirmDiscard(this.isDirty())) return;
       this.showError('');
       this.startEdit(null);
       this.renderList();
@@ -224,6 +232,7 @@ export class NotesManager {
       const note = this.notes.find((n) => n.id === button?.closest<HTMLElement>('.note-row')?.dataset.id);
       if (!button || !note) return;
       if (button.dataset.act === 'edit') {
+        if (!confirmDiscard(this.isDirty())) return;
         this.disarm();
         this.showError('');
         this.startEdit(note);

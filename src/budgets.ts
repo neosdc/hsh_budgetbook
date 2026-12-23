@@ -1,5 +1,6 @@
 import { fetchBudgets, saveBudgets } from './api';
 import { $, formatAmountField, toast } from './dom';
+import { guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import type { Budget } from './types';
 import { BUDGET_MAX, OVERALL, diffBudgets, parseBudgetInput, type BudgetEdit } from './util/budget';
@@ -99,6 +100,11 @@ export class BudgetManager {
     el.hidden = message === '';
   }
 
+  /** 입력칸 값이 대화상자를 연 때(value 속성)와 다른지 */
+  private isDirty(): boolean {
+    return [...this.dlg.querySelectorAll<HTMLInputElement>('#bud-list input')].some((el) => el.value !== el.defaultValue);
+  }
+
   /* ---------- 저장 ---------- */
 
   private async save(): Promise<void> {
@@ -145,11 +151,7 @@ export class BudgetManager {
   /* ---------- 이벤트 ---------- */
 
   private bind(): void {
-    $('bud-close').addEventListener('click', () => this.dlg.close());
-    $('bud-cancel').addEventListener('click', () => this.dlg.close());
-    this.dlg.addEventListener('click', (e) => {
-      if (e.target === this.dlg) this.dlg.close();
-    });
+    guardDialog(this.dlg, { isDirty: () => this.isDirty(), buttons: [$('bud-close'), $('bud-cancel')] });
     $('bud-form').addEventListener('submit', (e) => {
       e.preventDefault();
       void this.save();

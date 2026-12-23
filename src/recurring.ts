@@ -1,5 +1,6 @@
 import { deleteRule, fetchRules, insertGenerated, saveRule, setGeneratedThrough, type GeneratedTx } from './api';
 import { $, formatAmountField, toast } from './dom';
+import { confirmDiscard, guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import type { RecurringInput, RecurringRule, TxType } from './types';
 import { categoryOptions } from './util/categories';
@@ -21,6 +22,8 @@ export class RecurringManager {
   private armedId: string | null = null;
   private armTimer: number | undefined;
   private busy = false;
+  /** 폼을 채운 직후의 값. 지금 값과 다르면 저장하지 않은 내용이 있는 것이다. */
+  private baseline = '';
 
   private readonly dlg = $<HTMLDialogElement>('rec-dlg');
   private readonly amountInput = $<HTMLInputElement>('rec-amount');
@@ -166,6 +169,16 @@ export class RecurringManager {
     $<HTMLSelectElement>('rec-place').innerHTML = placeOptionsHtml(rule?.place ?? '', esc);
     $('rec-cancel-edit').hidden = rule === null;
     $<HTMLButtonElement>('rec-save').textContent = rule ? '수정 저장' : '추가';
+    this.baseline = this.snapshot();
+  }
+
+  private snapshot(): string {
+    const ids = ['rec-amount', 'rec-day', 'rec-category', 'rec-memo', 'rec-place', 'rec-start', 'rec-end'];
+    return JSON.stringify([this.selectedType(), ...ids.map((id) => $<HTMLInputElement | HTMLSelectElement>(id).value)]);
+  }
+
+  private isDirty(): boolean {
+    return this.snapshot() !== this.baseline;
   }
 
   private showError(message: string): void {
@@ -253,11 +266,7 @@ export class RecurringManager {
   /* ---------- 이벤트 ---------- */
 
   private bind(): void {
-    $('rec-close').addEventListener('click', () => this.dlg.close());
-    $('rec-done').addEventListener('click', () => this.dlg.close());
-    this.dlg.addEventListener('click', (e) => {
-      if (e.target === this.dlg) this.dlg.close();
-    });
+    guardDialog(this.dlg, { isDirty: () => this.isDirty(), buttons: [$('rec-close'), $('rec-done')] });
     this.dlg.addEventListener('close', () => {
       this.armedId = null;
       window.clearTimeout(this.armTimer);
@@ -267,6 +276,7 @@ export class RecurringManager {
       void this.submit();
     });
     $('rec-cancel-edit').addEventListener('click', () => {
+      if (!confirmDiscard(this.isDirty())) return;
       this.showError('');
       this.startEdit(null);
     });
@@ -283,6 +293,7 @@ export class RecurringManager {
       const rule = this.rules.find((r) => r.id === button?.closest<HTMLElement>('.rec-row')?.dataset.id);
       if (!button || !rule) return;
       if (button.dataset.act === 'edit') {
+        if (!confirmDiscard(this.isDirty())) return;
         this.armedId = null;
         this.showError('');
         this.startEdit(rule);

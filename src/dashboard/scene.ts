@@ -1,3 +1,4 @@
+import { won } from '../util/format';
 import { heightRatio, heightTicks, tickLabel, type Cell, type Grid, type HeightScale } from '../util/dashboard';
 
 /*
@@ -27,7 +28,7 @@ function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
 }
 
 export class LedgerScene {
-  private readonly svg = el('svg', { role: 'img', 'aria-label': '분류별 막대 그래프' }, 'bar2d');
+  private readonly svg = el('svg', { role: 'group', 'aria-label': '분류별 막대 그래프' }, 'bar2d');
   private grid: Grid | null = null;
   private scale: HeightScale = 'linear';
   private bars: { cell: Cell; node: SVGGElement }[] = [];
@@ -118,7 +119,15 @@ export class LedgerScene {
       const lane = grid.lanes[cell.lane];
       const cx = xOf(cell.lane) + slot / 2;
       const top = Math.min(yOf(cell.total), baseY - 2);
-      const g = el('g', {}, `g-bar ${lane.type}`);
+      const g = el(
+        'g',
+        {
+          tabindex: 0,
+          role: 'button',
+          'aria-label': `${lane.category} ${lane.type === 'income' ? '수입' : '지출'} ${won(cell.total)}원, ${cell.rows.length}건. 누르면 내역`,
+        },
+        `g-bar ${lane.type}`,
+      );
       g.appendChild(el('rect', { x: xOf(cell.lane), y: MARGIN.top, width: slot, height: plotH }, 'g-hit'));
       g.appendChild(el('rect', { x: cx - barW / 2, y: top, width: barW, height: baseY - top, rx: 2 }, 'g-fill'));
       if (slot >= 38) {
@@ -141,11 +150,24 @@ export class LedgerScene {
         }
         this.events.onHover(null, 0, 0);
       });
-      g.addEventListener('click', () => {
+      const toggle = (): void => {
         this.selected = this.selected === index ? null : index;
         this.paint();
         this.events.onPick(this.selected === null ? null : cell);
+      };
+      g.addEventListener('click', toggle);
+      g.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (!e.repeat) toggle();
       });
+      // 키보드로 옮겨 왔을 때도 마우스를 올렸을 때처럼 금액을 보여 준다.
+      g.addEventListener('focus', () => {
+        if (!g.matches(':focus-visible')) return;
+        const box = g.lastElementChild!.getBoundingClientRect();
+        this.events.onHover(cell, box.left + box.width / 2, box.top);
+      });
+      g.addEventListener('blur', () => this.events.onHover(null, 0, 0));
       this.svg.appendChild(g);
       this.bars.push({ cell, node: g });
     });
@@ -156,6 +178,7 @@ export class LedgerScene {
   private paint(): void {
     this.bars.forEach((b, i) => {
       b.node.classList.toggle('hot', i === this.hovered || i === this.selected);
+      b.node.setAttribute('aria-pressed', String(i === this.selected));
       b.node.classList.toggle('dim', this.selected !== null && i !== this.selected);
     });
   }

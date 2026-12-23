@@ -1,5 +1,5 @@
 import { deleteRule, fetchRules, insertGenerated, saveRule, setGeneratedThrough, type GeneratedTx } from './api';
-import { $, formatAmountField, toast } from './dom';
+import { $, formatAmountField, lockButton, renderRows, toast } from './dom';
 import { confirmDiscard, guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import type { RecurringInput, RecurringRule, TxType } from './types';
@@ -119,10 +119,10 @@ export class RecurringManager {
       return;
     }
     if (this.rules.length === 0) {
-      box.innerHTML = '<p class="hint">등록된 반복 내역이 없습니다. 아래에서 월세, 구독료처럼 매달 나가거나 들어오는 항목을 등록하세요.</p>';
+      renderRows(box, '<p class="hint">등록된 반복 내역이 없습니다. 아래에서 월세, 구독료처럼 매달 나가거나 들어오는 항목을 등록하세요.</p>', this.amountInput);
       return;
     }
-    box.innerHTML = this.rules
+    const html = this.rules
       .map((r) => {
         const armed = r.id === this.armedId;
         const period = `${dotted(r.start_date)}부터${r.end_date ? ` ${dotted(r.end_date)}까지` : ''}`;
@@ -137,6 +137,7 @@ export class RecurringManager {
         );
       })
       .join('');
+    renderRows(box, html, this.amountInput);
   }
 
   private fillCategories(type: TxType, selected: string | null): void {
@@ -221,7 +222,7 @@ export class RecurringManager {
       return;
     }
     this.busy = true;
-    $<HTMLButtonElement>('rec-save').disabled = true;
+    const unlock = lockButton($<HTMLButtonElement>('rec-save'));
     this.showError('');
     try {
       await saveRule(this.editing?.id ?? null, input);
@@ -235,7 +236,7 @@ export class RecurringManager {
       this.showError(describeError(e, '저장'));
     } finally {
       this.busy = false;
-      $<HTMLButtonElement>('rec-save').disabled = false;
+      unlock();
     }
   }
 
@@ -279,6 +280,7 @@ export class RecurringManager {
       if (!confirmDiscard(this.isDirty())) return;
       this.showError('');
       this.startEdit(null);
+      this.amountInput.focus();
     });
     this.amountInput.addEventListener('input', () => formatAmountField(this.amountInput));
     const refill = (): void =>
@@ -299,6 +301,7 @@ export class RecurringManager {
         this.startEdit(rule);
         this.renderList();
         $('rec-form').scrollIntoView({ block: 'nearest' });
+        this.amountInput.focus();
       } else if (button.dataset.act === 'delete') {
         void this.remove(rule);
       }

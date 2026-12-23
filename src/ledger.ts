@@ -1,6 +1,7 @@
 import { SEARCH_LIMIT, fetchAll, fetchMonth, removeTx, saveTx, searchTx } from './api';
 import { loadSummaryOpen, saveSummaryOpen } from './summaryFold';
-import { $, downloadText, formatAmountField, toast } from './dom';
+import { $, downloadText, formatAmountField, lockButton, renderRows, toast } from './dom';
+import { monthHref, readMonthParam, writeMonthParam } from './monthParam';
 import { guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import { BudgetManager } from './budgets';
@@ -39,16 +40,6 @@ function applySummaryOpen(open: boolean): void {
   $('sum-toggle').setAttribute('aria-expanded', String(open));
   $('sum-toggle-state').textContent = open ? '접기' : '숨김 · 눌러서 보기';
   $('summary').hidden = !open;
-}
-
-/** 주소의 ?month=YYYY-MM 을 읽고 주소창에서 지운다. 형식이 틀리면 null */
-function consumeMonthParam(): string | null {
-  const url = new URL(window.location.href);
-  const v = url.searchParams.get('month');
-  if (v === null) return null;
-  url.searchParams.delete('month');
-  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : null;
 }
 
 export class Ledger {
@@ -111,8 +102,8 @@ export class Ledger {
     this.setFilterButtons();
     void this.cats.load();
     void this.budgets.load();
-    // 대시보드의 월별 표에서 달을 누르면 ./?month=YYYY-MM 으로 들어온다.
-    const linked = consumeMonthParam();
+    // 대시보드에서 돌아오거나 월별 표에서 달을 누르면 ./?month=YYYY-MM 으로 들어온다.
+    const linked = readMonthParam();
     if (linked) this.s.month = linked;
     void this.load();
     // 오늘까지 기록되어야 하는 반복 내역을 만든다. 만들어지면 onRecurringGenerated가 화면을 갱신한다.
@@ -193,6 +184,7 @@ export class Ledger {
   private setMonth(month: string): void {
     if (month === this.s.month) return;
     this.s.month = month;
+    writeMonthParam(month);
     void this.load();
   }
 
@@ -249,6 +241,7 @@ export class Ledger {
 
   private renderMonth(): void {
     $('month-label').textContent = monthLabel(this.s.month);
+    $<HTMLAnchorElement>('dash-link').href = monthHref('dashboard.html', this.s.month);
     $('today-btn').hidden = this.s.month === this.currentMonth;
     // 검색 결과는 기간 전체이므로 월 이동은 숨긴다.
     $('month-nav').hidden = this.s.query !== '';
@@ -317,7 +310,7 @@ export class Ledger {
       return;
     }
 
-    list.innerHTML = groupByDate(rows)
+    const html = groupByDate(rows)
       .map((g) => {
         const day = sums(g.rows);
         const head =
@@ -343,6 +336,7 @@ export class Ledger {
         return `<div class="day">${head}${items}</div>`;
       })
       .join('');
+    renderRows(list, html);
   }
 
   private renderCategories(): void {
@@ -545,7 +539,7 @@ export class Ledger {
 
     this.showFormError('');
     this.saving = true;
-    $<HTMLButtonElement>('save-btn').disabled = true;
+    const unlock = lockButton($<HTMLButtonElement>('save-btn'));
     // 지금 보고 있는 달에 지출을 저장하면, 저장 전후의 예산 현황을 비교해 초과/경고를 알려 준다.
     const watch = input.type === 'expense' || this.s.editing?.type === 'expense';
     const before = watch && monthOf(date) === this.s.month ? this.budgetStatuses() : null;
@@ -563,7 +557,7 @@ export class Ledger {
       if (before) this.notifyBudget(before);
     } catch (err) {
       this.saving = false;
-      $<HTMLButtonElement>('save-btn').disabled = false;
+      unlock();
       this.showFormError(describeError(err, '저장'));
     }
   }

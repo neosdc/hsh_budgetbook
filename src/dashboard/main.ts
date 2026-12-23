@@ -3,6 +3,7 @@ import './dashboard.css';
 import { fetchCategories, fetchRange } from '../api';
 import { $ } from '../dom';
 import { describeError } from '../errors';
+import { monthHref, readMonthParam, writeMonthParam } from '../monthParam';
 import { supabase } from '../supabase';
 import { DEFAULT_CATEGORIES, type Category, type Tx } from '../types';
 import {
@@ -92,7 +93,7 @@ function placeChip(t: Tx): string {
 
 class Dashboard {
   private prefs = loadPrefs();
-  private anchor = todayStr().slice(0, 7);
+  private anchor = readMonthParam() ?? todayStr().slice(0, 7);
   private categories: Category[] | null = null;
   private cache = new Map<string, Tx[]>();
   private grid: Grid | null = null;
@@ -102,6 +103,8 @@ class Dashboard {
   private houseFailed = false;
   private gridFailed = false;
   private request = 0;
+  /** 내역 목록을 연 버튼이나 막대. 목록을 닫으면 포커스를 되돌린다. */
+  private pickOpener: Element | null = null;
   private readonly tip = $('stage-tip');
   /** 월별 흐름(2D, 예전 가계부 "추이"). 통계로 보기에서 기준 달로 끝나는 12개월을 보여 준다. */
   private readonly trend = new TrendView();
@@ -398,6 +401,7 @@ class Dashboard {
    */
   private openPick(after: 'pies' | 'stage'): void {
     const pick = $('pick');
+    this.pickOpener = document.activeElement;
     $(after === 'pies' ? 'pies' : 'stage-card').after(pick);
     pick.hidden = false;
     // 그래프가 화면보다 길면 목록이 화면 밖에 열리므로, 보이는 데까지만 스크롤한다.
@@ -450,6 +454,13 @@ class Dashboard {
     $('pick').hidden = true;
   }
 
+  /** 사용자가 목록을 닫았을 때. 목록 안에 있던 포커스는 목록을 연 곳으로 되돌린다. */
+  private dismissPick(): void {
+    const inside = $('pick').contains(document.activeElement);
+    this.closePick();
+    if (inside && this.pickOpener?.isConnected) (this.pickOpener as HTMLElement | SVGElement).focus();
+  }
+
   private stageMessage(text: string): void {
     const msg = $('stage-msg');
     msg.textContent = text;
@@ -473,6 +484,7 @@ class Dashboard {
     $('sum-toggle').setAttribute('aria-expanded', String(open));
     $('sum-toggle-state').textContent = open ? '접기' : '숨김 · 눌러서 보기';
     $('dash-stats').hidden = !open;
+    $<HTMLAnchorElement>('ledger-link').href = monthHref('./', this.anchor);
     $('period-label').textContent = p.mode === 'days' ? monthLabel(this.anchor) : `${monthLabel(shiftMonth(this.anchor, -11))} – ${monthLabel(this.anchor)}`;
     $('scale-note').hidden = p.scale !== 'sqrt';
     const house = p.view === 'house';
@@ -542,6 +554,7 @@ class Dashboard {
     });
     const move = (delta: number): void => {
       this.anchor = shiftMonth(this.anchor, delta);
+      writeMonthParam(this.anchor);
       this.syncControls();
       void this.load();
     };
@@ -552,9 +565,9 @@ class Dashboard {
       $('dash-error-text').textContent = '다시 불러오는 중입니다.';
       void this.load();
     });
-    $('pick-close').addEventListener('click', () => this.closePick());
+    $('pick-close').addEventListener('click', () => this.dismissPick());
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('pick').hidden) this.closePick();
+      if (e.key === 'Escape' && !$('pick').hidden) this.dismissPick();
     });
   }
 }

@@ -88,7 +88,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
 .btn.danger { background: transparent; color: var(--expense); border-color: var(--expense); }
 .btn.small { font-size: 13px; padding: 5px 10px; font-weight: 500; }
-.btn[disabled] { opacity: 0.6; cursor: default; }
+.btn[disabled], .btn[aria-disabled='true'], .icon-btn[aria-disabled='true'] { opacity: 0.6; cursor: default; }
 .head-actions { display: flex; gap: 6px; margin-left: auto; }
 .icon-btn {
   width: 36px; height: 36px; display: grid; place-items: center; flex: none;
@@ -222,6 +222,8 @@ input[type='text'], input[type='date'], select, textarea {
   opacity: 0; transform: translateY(8px); transition: opacity 0.18s, transform 0.18s;
 }
 .toast.show span { opacity: 1; transform: none; }
+/* 대화상자의 어두운 배경 위에서도 알림의 경계가 보이게 한다. */
+dialog .toast span { box-shadow: 0 0 0 1px var(--bg), 0 6px 20px rgba(0, 0, 0, 0.4); }
 @media (prefers-reduced-motion: reduce) { .toast span { transition: none; } }
 
 /* 분류 관리 */

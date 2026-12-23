@@ -1,5 +1,5 @@
 import { NOTE_LIMIT, fetchNotes, removeNote, saveNote } from './api';
-import { $, toast } from './dom';
+import { $, lockButton, renderRows, toast } from './dom';
 import { confirmDiscard, guardDialog } from './dialogGuard';
 import { describeError } from './errors';
 import { GpsField } from './gpsField';
@@ -83,7 +83,7 @@ export class NotesManager {
       return;
     }
     if (this.notes.length === 0) {
-      box.innerHTML = '<li><p class="hint">저장된 메모가 없습니다. 위 입력창에 적고 저장하세요.</p></li>';
+      renderRows(box, '<li><p class="hint">저장된 메모가 없습니다. 위 입력창에 적고 저장하세요.</p></li>', this.bodyInput);
       return;
     }
     const rows = this.notes.map((n) => {
@@ -101,7 +101,7 @@ export class NotesManager {
       );
     });
     if (this.truncated) rows.push(`<li><p class="hint">최근 ${NOTE_LIMIT}개만 보여 줍니다.</p></li>`);
-    box.innerHTML = rows.join('');
+    renderRows(box, rows.join(''), this.bodyInput);
   }
 
   /** 입력 폼을 새 메모(null) 또는 고칠 메모로 채운다. */
@@ -157,7 +157,7 @@ export class NotesManager {
       return;
     }
     this.busy = true;
-    $<HTMLButtonElement>('note-save').disabled = true;
+    const unlock = lockButton($<HTMLButtonElement>('note-save'));
     this.showError('');
     try {
       const wasEditing = this.editing !== null;
@@ -169,7 +169,7 @@ export class NotesManager {
       this.showError(e instanceof Error && e.message === 'not_found' ? '메모를 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.' : describeError(e, '저장'));
     } finally {
       this.busy = false;
-      $<HTMLButtonElement>('note-save').disabled = false;
+      unlock();
     }
   }
 
@@ -226,6 +226,7 @@ export class NotesManager {
       this.showError('');
       this.startEdit(null);
       this.renderList();
+      this.bodyInput.focus();
     });
     $('note-list').addEventListener('click', (e) => {
       const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act]');

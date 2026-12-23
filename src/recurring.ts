@@ -11,6 +11,14 @@ import { dueOccurrences } from './util/recurring';
 
 const MAX_AMOUNT = 10_000_000_000_000;
 
+/** 잘못 적을 수 있어 칸 아래에 오류를 보여 주는 칸(index.html의 `<id>-error`와 짝) */
+const ERROR_FIELDS = ['rec-amount', 'rec-start', 'rec-end'] as const;
+type ErrorField = (typeof ERROR_FIELDS)[number];
+interface FieldError {
+  field: ErrorField;
+  message: string;
+}
+
 /** "2026-08-01" -> "2026.08.01" */
 const dotted = (d: string): string => d.replaceAll('-', '.');
 
@@ -182,7 +190,24 @@ export class RecurringManager {
     return this.snapshot() !== this.baseline;
   }
 
+  /** 칸에 문제가 있으면 그 칸 바로 아래에 알리고 칸으로 옮겨 간다. */
+  private showFieldError(e: FieldError): void {
+    const el = $(`${e.field}-error`);
+    el.textContent = e.message;
+    el.hidden = false;
+    const input = $<HTMLInputElement>(e.field);
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  }
+
+  private clearFieldError(field: ErrorField): void {
+    $(`${field}-error`).hidden = true;
+    $(field).removeAttribute('aria-invalid');
+  }
+
+  /** 서버 오류처럼 칸과 상관없는 오류. 칸 오류는 모두 지운다. */
   private showError(message: string): void {
+    ERROR_FIELDS.forEach((f) => this.clearFieldError(f));
     const el = $('rec-error');
     el.textContent = message;
     el.hidden = message === '';
@@ -190,18 +215,18 @@ export class RecurringManager {
 
   /* ---------- 동작 ---------- */
 
-  private readForm(): RecurringInput | string {
+  private readForm(): RecurringInput | FieldError {
     const amount = parseInt(digitsOnly(this.amountInput.value) || '0', 10);
-    if (!amount) return '금액을 입력하세요.';
-    if (amount > MAX_AMOUNT) return '금액이 너무 큽니다.';
+    if (!amount) return { field: 'rec-amount', message: '금액을 입력하세요.' };
+    if (amount > MAX_AMOUNT) return { field: 'rec-amount', message: '금액이 너무 큽니다.' };
     const start = $<HTMLInputElement>('rec-start').value;
     const end = $<HTMLInputElement>('rec-end').value;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return '시작일을 선택하세요.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return { field: 'rec-start', message: '시작일을 선택하세요.' };
     if (!this.editing && start < `${shiftMonth(monthOf(todayStr()), -60)}-01`) {
-      return '시작일은 5년 이내로 선택하세요.';
+      return { field: 'rec-start', message: '시작일은 5년 이내로 선택하세요.' };
     }
-    if (end !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(end)) return '종료일 형식이 올바르지 않습니다.';
-    if (end !== '' && end < start) return '종료일은 시작일 이후여야 합니다.';
+    if (end !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(end)) return { field: 'rec-end', message: '종료일 형식이 올바르지 않습니다.' };
+    if (end !== '' && end < start) return { field: 'rec-end', message: '종료일은 시작일 이후여야 합니다.' };
     return {
       type: this.selectedType(),
       amount,
@@ -217,8 +242,9 @@ export class RecurringManager {
   private async submit(): Promise<void> {
     if (this.busy) return;
     const input = this.readForm();
-    if (typeof input === 'string') {
-      this.showError(input);
+    if ('field' in input) {
+      this.showError('');
+      this.showFieldError(input);
       return;
     }
     this.busy = true;
@@ -276,6 +302,7 @@ export class RecurringManager {
       e.preventDefault();
       void this.submit();
     });
+    for (const f of ERROR_FIELDS) $(f).addEventListener('input', () => this.clearFieldError(f));
     $('rec-cancel-edit').addEventListener('click', () => {
       if (!confirmDiscard(this.isDirty())) return;
       this.showError('');

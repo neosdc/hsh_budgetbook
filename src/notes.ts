@@ -2,6 +2,7 @@ import { NOTE_LIMIT, fetchNotes, removeNote, saveNote } from './api';
 import { $, lockButton, renderRows, toast } from './dom';
 import { confirmDiscard, guardDialog } from './dialogGuard';
 import { describeError } from './errors';
+import { pinIcon } from './icons';
 import { GpsField } from './gpsField';
 import type { MapPicker } from './mapPicker';
 import type { Note, NoteInput } from './types';
@@ -90,7 +91,7 @@ export class NotesManager {
       const armed = n.id === this.armedId;
       const p = toLatLng(n.lat, n.lng);
       const where = p
-        ? ` · <a href="${esc(mapUrl(p))}" target="_blank" rel="noopener noreferrer" title="지도에서 보기">📍 ${esc(formatLatLng(p))}</a>`
+        ? ` · <a href="${esc(mapUrl(p))}" target="_blank" rel="noopener noreferrer" title="지도에서 보기">${pinIcon()} ${esc(formatLatLng(p))}</a>`
         : '';
       return (
         `<li class="note-row${n.id === this.editing?.id ? ' is-editing' : ''}" data-id="${esc(n.id)}">` +

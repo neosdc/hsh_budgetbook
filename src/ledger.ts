@@ -4,6 +4,7 @@ import { $, downloadText, formatAmountField, lockButton, renderRows, toast } fro
 import { monthHref, readMonthParam, writeMonthParam } from './monthParam';
 import { guardDialog } from './dialogGuard';
 import { describeError } from './errors';
+import { pinIcon } from './icons';
 import { BudgetManager } from './budgets';
 import { RecurringManager } from './recurring';
 import { CategoryManager, type CategoryChange } from './categories';
@@ -322,13 +323,15 @@ export class Ledger {
           .map((t) => {
             const sign = t.type === 'income' ? '+' : '−';
             const title = t.memo || t.category;
-            const sub = [t.memo ? t.category : t.type === 'income' ? '수입' : '지출', t.place, toLatLng(t.lat, t.lng) ? '📍' : '']
+            const sub = [t.memo ? t.category : t.type === 'income' ? '수입' : '지출', t.place]
               .filter(Boolean)
+              .map(esc)
+              .concat(toLatLng(t.lat, t.lng) ? pinIcon('위치 있음') : [])
               .join(' · ');
             return (
               `<button type="button" class="row" data-id="${esc(t.id)}">` +
               `<span class="tile ${t.type}" aria-hidden="true">${esc(Array.from(t.category)[0] ?? '')}</span>` +
-              `<span class="row-main"><span class="row-title">${esc(title)}</span><span class="row-sub">${esc(sub)}</span></span>` +
+              `<span class="row-main"><span class="row-title">${esc(title)}</span><span class="row-sub">${sub}</span></span>` +
               `<span class="amt ${t.type}">${sign}${won(t.amount)}원</span></button>`
             );
           })

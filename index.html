@@ -35,6 +35,7 @@
         </div>
       </header>
 
+      <main>
       <div class="viewbar">
         <div class="viewbar-actions">
           <a id="dash-link" class="btn ghost small" href="dashboard.html">대시보드</a>
@@ -112,7 +113,7 @@
         </aside>
       </div>
       </div>
-
+      </main>
     </div>
 
     <dialog id="dlg" aria-labelledby="dlg-title">
@@ -254,7 +255,8 @@
           <div class="field-row">
             <div class="field">
               <label for="rec-amount">금액</label>
-              <input type="text" id="rec-amount" inputmode="numeric" autocomplete="off" placeholder="0" />
+              <input type="text" id="rec-amount" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="rec-amount-error" />
+              <p id="rec-amount-error" class="error" role="alert" hidden></p>
             </div>
             <div class="field">
               <label for="rec-day">날짜</label>
@@ -278,11 +280,13 @@
           <div class="field-row">
             <div class="field">
               <label for="rec-start">시작일</label>
-              <input type="date" id="rec-start" />
+              <input type="date" id="rec-start" aria-describedby="rec-start-error" />
+              <p id="rec-start-error" class="error" role="alert" hidden></p>
             </div>
             <div class="field">
               <label for="rec-end">종료일 (선택)</label>
-              <input type="date" id="rec-end" />
+              <input type="date" id="rec-end" aria-describedby="rec-end-error" />
+              <p id="rec-end-error" class="error" role="alert" hidden></p>
             </div>
           </div>
           <p id="rec-error" class="error" role="alert" hidden></p>
